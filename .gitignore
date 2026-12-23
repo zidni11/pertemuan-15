@@ -1,0 +1,8 @@
+build/
+out/
+*.class
+*.ser
+data/riwayat.ser.rusak-*
+.idea/
+*.iml
+.vscode/
