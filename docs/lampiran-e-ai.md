@@ -28,7 +28,9 @@
 | 3 | Ketahanan aplikasi | Saran `PenyimpananException`, cadangan berkas rusak, dan penulisan atomik | Pembaruan `RiwayatTransaksi` dan penanganan exception di `Main` | Uji unit berkas hilang/rusak dan uji manual aplikasi |
 | 4 | Pengujian | Saran skenario sukses/gagal untuk JUnit 5 | Penambahan kasus uji pada `DomainTest` dan `PersistenceTest` | Menjalankan seluruh test: 25 lulus, 0 gagal |
 | 5 | Dokumentasi | Bantuan menyusun Javadoc, README, Class Diagram, panduan demo, dan draf Lampiran E | Draf dokumentasi di `README.md`, `docs/`, dan komentar Javadoc | Menyesuaikan isi dengan kode aktual, mengisi data kelompok, dan memeriksa ulang pernyataan |
-| 6 | Pemeriksaan akhir | Saran perintah kompilasi, JUnit, dan `javadoc -Xdoclint:all` | Perintah verifikasi dan ringkasan hasil | Perintah dijalankan dan hasilnya diperiksa langsung oleh kelompok |
+| 6 | CLI interaktif | Saran desain pemisahan `AplikasiPembayaran`/`AplikasiKonsol`, auto-save, dirty flag, parsing nominal ketat, dan konfirmasi `y/n` | Implementasi menu 0–10, `DemoPembayaran` dengan direktori sementara | Kompilasi `-Xlint:all`, 43 test JUnit, dan smoke test CLI di direktori sementara |
+| 7 | Pengujian tambahan | Saran skenario `AplikasiPembayaranTest` dan `AplikasiKonsolTest` | 18 test baru (duplikat, parsing, dirty flag, EOF, berkas rusak, diskon, demo) | Menjalankan seluruh test: 43 lulus, 0 gagal; 25 test lama tidak diubah |
+| 8 | Pemeriksaan akhir | Saran perintah kompilasi, JUnit, `javadoc -Xdoclint:all`, dan regenerasi zip | Perintah verifikasi dan ringkasan hasil | Perintah dijalankan dan hasilnya diperiksa langsung oleh kelompok |
 
 ## 4. Bagian yang tidak menggunakan AI
 
@@ -50,15 +52,16 @@ Kami yang bertanda tangan di bawah ini menyatakan bahwa deklarasi penggunaan kec
 
 | Nama | NIM | Peran | Tanda tangan | Tanggal |
 |---|---|---|---|---|
-| `[Nama Anggota 1]` | `[NIM]` | Arsitektur, `Main`, integrasi | | |
+| `[Nama Anggota 1]` | `[NIM]` | Arsitektur, CLI `Main`/`AplikasiKonsol`, integrasi | | |
 | `[Nama Anggota 2]` | `[NIM]` | Domain/OOP, `Pembayaran` dan subclass | | |
-| `[Nama Anggota 3]` | `[NIM]` | Persistensi dan exception | | |
+| `[Nama Anggota 3]` | `[NIM]` | Persistensi, `AplikasiPembayaran`, exception | | |
 | `[Nama Anggota 4]` | `[NIM]` | Pengujian, dokumentasi, demo | | |
 
 ## 7. Bukti verifikasi yang dapat dilampirkan
 
-- Ringkasan JUnit: 25 test ditemukan, 25 berhasil, 0 gagal.
+- Ringkasan JUnit: 43 test ditemukan, 43 berhasil, 0 gagal (25 test lama + 18 test baru).
 - Javadoc: `javadoc -Xdoclint:all` selesai tanpa warning.
+- Smoke test CLI dan status `data/riwayat.ser`: lihat `README.md` dan `docs/logbook.md`.
 - Logbook dan pembagian kontribusi: `docs/logbook.md`.
 - Panduan demo dan poin tanya jawab: `docs/panduan-demo.md`.
 - Class Diagram dan pemetaan kode: `docs/class-diagram.md`.

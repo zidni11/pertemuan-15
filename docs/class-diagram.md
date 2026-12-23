@@ -138,6 +138,41 @@ classDiagram
         <<checked exception>>
     }
 
+    class AplikasiPembayaran {
+        -RiwayatTransaksi riwayat
+        -List~Pembayaran~ daftarTransaksi
+        -List~Produk~ daftarProduk
+        -boolean dirty
+        +AplikasiPembayaran(RiwayatTransaksi riwayat)
+        +getTransaksi() List~Pembayaran~
+        +getProduk() List~Produk~
+        +adaPerubahanBelumTersimpan() boolean
+        +tambahTransfer(String nomor, double jumlah, String bank) Pembayaran
+        +tambahEWallet(String nomor, double jumlah, String namaAkun) Pembayaran
+        +tambahCOD(String nomor, double jumlah, String alamatPengiriman) Pembayaran
+        +cariTransaksi(String nomor) Optional~Pembayaran~
+        +majukanStatus(String nomor) StatusPesanan
+        +hapusSemuaTransaksi() void
+        +tambahProduk(String kode, String nama, double harga) Produk
+        +cariProduk(String kode) Optional~Produk~
+        +simpanRiwayat() void
+        +muatRiwayat() void
+    }
+
+    class AplikasiKonsol {
+        -AplikasiPembayaran aplikasi
+        -Scanner input
+        -PrintStream out
+        -Checkout checkout
+        +AplikasiKonsol(AplikasiPembayaran aplikasi, Scanner input, PrintStream out)
+        +jalankan() void
+        +parseNominal(String teks) double
+    }
+
+    class DemoPembayaran {
+        +jalankan() void
+    }
+
     class Main {
         +main(String[] args) void
     }
@@ -161,9 +196,15 @@ classDiagram
     Checkout ..> DapatDiskon : memberi diskon
     RiwayatTransaksi ..> Pembayaran : menyimpan/memuat
     RiwayatTransaksi ..> PenyimpananException : melempar
-    Main ..> Checkout : menggunakan
-    Main ..> RiwayatTransaksi : menggunakan
-    Main ..> Pembayaran : membuat
+    AplikasiPembayaran ..> RiwayatTransaksi : menyimpan/memuat
+    AplikasiPembayaran ..> Pembayaran : mengelola
+    AplikasiPembayaran ..> Produk : mengelola sesi
+    AplikasiKonsol ..> AplikasiPembayaran : memanggil operasi
+    AplikasiKonsol ..> Checkout : mencetak/memproses
+    AplikasiKonsol ..> DemoPembayaran : menjalankan demo
+    Main ..> RiwayatTransaksi : menyiapkan
+    Main ..> AplikasiPembayaran : menyiapkan
+    Main ..> AplikasiKonsol : menjalankan
 ```
 
 Catatan: `Pembayaran`, `Transfer`, `EWallet`, `COD`, dan `StatusPesanan` juga mengimplementasikan `java.io.Serializable` agar dapat disimpan di riwayat. Relasi ke `Serializable` tidak digambar agar fokus pada domain.
@@ -187,9 +228,14 @@ Catatan: `Pembayaran`, `Transfer`, `EWallet`, `COD`, dan `StatusPesanan` juga me
 | `RiwayatTransaksi` | `src/main/java/repository/RiwayatTransaksi.java` | Repositori serialization atomik dan pemulihan berkas rusak |
 | `TransaksiTidakValidException` | `src/main/java/exception/TransaksiTidakValidException.java` | Checked exception aturan bisnis |
 | `PenyimpananException` | `src/main/java/exception/PenyimpananException.java` | Checked exception I/O domain, turunan `IOException` |
-| `Main` | `src/main/java/app/Main.java` | Titik masuk dan skenario demo |
+| `AplikasiPembayaran` | `src/main/java/service/AplikasiPembayaran.java` | State transaksi/produk sesi, flag dirty, integrasi riwayat, tanpa I/O konsol |
+| `AplikasiKonsol` | `src/main/java/app/AplikasiKonsol.java` | Menu interaktif, parsing input ketat, konfirmasi `y/n`, auto-save, peringatan dirty |
+| `DemoPembayaran` | `src/main/java/app/DemoPembayaran.java` | Demo 11 bagian lama dengan direktori sementara untuk persistensi |
+| `Main` | `src/main/java/app/Main.java` | Titik masuk CLI: menyiapkan repositori, layanan, scanner, lalu menjalankan konsol |
 | `DomainTest` | `test/app/DomainTest.java` | 13 test domain, OOP, dan validasi |
 | `PersistenceTest` | `test/app/PersistenceTest.java` | 12 test persistensi, berkas rusak, dan exception |
+| `AplikasiPembayaranTest` | `test/app/AplikasiPembayaranTest.java` | 11 test layanan, dirty flag, duplikat, parsing nominal, dan gagal muat |
+| `AplikasiKonsolTest` | `test/app/AplikasiKonsolTest.java` | 7 test simulasi konsol: EOF, auto-save, `y/n`, berkas rusak, diskon, demo |
 
 ## Titik polimorfisme di kode
 
@@ -204,4 +250,7 @@ Catatan: `Pembayaran`, `Transfer`, `EWallet`, `COD`, dan `StatusPesanan` juga me
 - **`abstract class` `Pembayaran`:** berbagi state (`nomor`, `jumlah`, `status`) dan perilaku nyata (`validasiTransaksi`, `majukanStatus`, `proses`) yang tidak mungkin dilakukan interface sebelum Java 8 dan tetap lebih tepat karena ada field serta template method.
 - **Interface:** mendefinisikan kemampuan lintas hierarki (`DapatDibayar`, `DapatDiskon`, `CetakBukti`) dan memungkinkan pewarisan ganda perilaku kontrak (`Struk`, `Invoice`).
 - **`repository` terpisah:** memisahkan detail I/O dan serialization dari model domain serta layanan.
+- **`service` bebas konsol:** `AplikasiPembayaran` mengelola state dan persistensi tanpa `Scanner`/`System.out`, sehingga dapat diuji langsung dan dipakai ulang oleh konsol.
+- **Produk bersifat sesi:** `Produk` tidak `Serializable` dan tidak masuk berkas riwayat; submenu diskon hanya menampilkan simulasi tanpa mengubah harga.
+- **Demo terisolasi:** `DemoPembayaran` memakai direktori sementara dan membersihkannya di `finally`, sehingga menjalankan menu 10 tidak menyentuh `data/riwayat.ser`.
 - **Checked exception:** pelanggaran aturan bisnis dan kegagalan penyimpanan adalah kondisi yang harus ditangani pemanggil; compiler memaksa penanganan eksplisit sehingga aplikasi tidak berhenti dengan stack trace.

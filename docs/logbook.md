@@ -22,6 +22,8 @@ Lengkapi `[tanggal]`, `[nama anggota]`, dan detail kontribusi aktual sebelum pen
 | 7 | `[tanggal]` | Pertemuan 15 — Sesi 3 | Memperluas pengujian menjadi 25 test JUnit 5 dan memverifikasi seluruh kasus lulus | `[nama]` | `test/app/DomainTest.java` (13 test), `test/app/PersistenceTest.java` (12 test) | Selesai |
 | 8 | `[tanggal]` | Pertemuan 15 — Sesi 4 | Melengkapi Javadoc, README, Class Diagram, panduan demo, logbook, dan Lampiran E | `[nama]` | `README.md`, `docs/class-diagram.md`, `docs/panduan-demo.md`, `docs/lampiran-e-ai.md` | Selesai |
 | 9 | `[tanggal]` | Pertemuan 15 — Verifikasi | Kompilasi ulang, menjalankan 25 test, uji Javadoc `-Xdoclint:all`, dan uji manual skenario berkas hilang/rusak | `[nama]` | Ringkasan verifikasi di bawah | Selesai |
+| 10 | `[tanggal]` | Pertemuan 15 — Sesi 5 | Menambahkan CLI interaktif (`AplikasiKonsol`, `AplikasiPembayaran`), memindahkan demo lama ke `DemoPembayaran`, dan integrasi auto-save/dirty flag | `[nama]` | `app/Main.java`, `app/AplikasiKonsol.java`, `app/DemoPembayaran.java`, `service/AplikasiPembayaran.java` | Selesai |
+| 11 | `[tanggal]` | Pertemuan 15 — Sesi 6 | Menambah 18 test baru (`AplikasiPembayaranTest`, `AplikasiKonsolTest`), memperbarui dokumentasi, dan meregenerasi paket zip | `[nama]` | test baru, `README.md`, `docs/`, `capstone-pertemuan-15.zip` | Selesai |
 
 ## Ringkasan verifikasi akhir
 
@@ -29,24 +31,28 @@ Lengkapi `[tanggal]`, `[nama anggota]`, dan detail kontribusi aktual sebelum pen
 |---|---|---|
 | Kompilasi sumber | `javac -Xlint:all -d build/classes $(find src/main/java -name "*.java")` | Berhasil, tanpa warning |
 | Kompilasi test | `javac -Xlint:all -cp build/classes:lib/junit-platform-console-standalone-1.11.4.jar -d build/test-classes $(find test -name "*.java")` | Berhasil |
-| Unit test | JUnit Platform Console `execute --scan-class-path` | 25 ditemukan, 25 berhasil, 0 gagal |
+| Unit test | JUnit Platform Console `execute --scan-class-path` | 43 ditemukan, 43 berhasil, 0 gagal (25 lama + 18 baru) |
 | Javadoc | `javadoc -Xdoclint:all ... -subpackages app:model:service:repository:exception` | Exit code 0, tanpa warning |
-| Demo normal | `java -cp build/classes app.Main` | Exit code 0; riwayat tersimpan dan dimuat ulang |
-| Demo berkas rusak | Tulis data rusak ke `data/riwayat.ser`, lalu jalankan `app.Main` | Exit code 0; berkas dicadangkan, pesan error ditampilkan |
+| Smoke test CLI | Input pipa/terminal di direktori sementara: tambah, lihat, demo, berkas hilang, berkas rusak, EOF | Exit code 0; cadangan `.rusak-*` terbentuk; `data/riwayat.ser` asli tidak tersentuh |
+| Paket zip | Regenerasi `capstone-pertemuan-15.zip` | Bersih dari `build/`, `.git/`, `data/riwayat.ser`, dan berkas sementara/cadangan |
 
 ## Keputusan teknis penting
 
-1. **Struktur package:** domain di `model`, orkestrasi di `service`, persistensi di `repository`, kesalahan domain di `exception`, dan demo di `app`.
+1. **Struktur package:** domain di `model`, orkestrasi di `service`, persistensi di `repository`, kesalahan domain di `exception`, dan CLI/demo di `app`.
 2. **Abstract class + interface:** `Pembayaran` menjadi abstract class karena memiliki state dan template method; interface digunakan untuk kontrak kemampuan (`DapatDibayar`, `DapatDiskon`, `CetakBukti`, `Struk`, `Invoice`).
-3. **Checked exception:** `TransaksiTidakValidException` untuk aturan bisnis dan `PenyimpananException extends IOException` untuk kegagalan I/O domain.
-4. **Persistensi aman:** berkas hilang menghasilkan list kosong; berkas rusak dicadangkan ke `.rusak-<timestamp>`; penulisan memakai berkas sementara dan `Files.move` atomik.
-5. **Kompatibilitas data:** perubahan package membuat berkas `.ser` lama tidak terbaca; mulai dengan `data/riwayat.ser` baru.
+3. **Lapisan layanan dan konsol:** `AplikasiPembayaran` bebas `Scanner`/`System.out`; `AplikasiKonsol` menangani menu, parsing ketat, output, konfirmasi `y/n`, dan auto-save.
+4. **Auto-save dan dirty:** Menu 1, 5, dan 9 memicu auto-save; hanya mutasi transaksi menandai `dirty`. `Checkout.prosesCheckout()` hanya mencetak sehingga Menu 3 tidak mengubah dirty.
+5. **Produk sesi:** produk/diskon hanya hidup selama sesi dan tidak dipersistensi; submenu diskon hanya simulasi.
+6. **Checked exception:** `TransaksiTidakValidException` untuk aturan bisnis dan `PenyimpananException extends IOException` untuk kegagalan I/O domain.
+7. **Persistensi aman:** berkas hilang menghasilkan list kosong; berkas rusak dicadangkan ke `.rusak-<timestamp>`; penulisan memakai berkas sementara dan `Files.move` atomik.
+8. **Kompatibilitas data:** perubahan package membuat berkas `.ser` lama tidak terbaca; mulai dengan `data/riwayat.ser` baru.
 
 ## Kendala dan tindak lanjut
 
 | Kendala | Solusi | Tindak lanjut |
 |---|---|---|
 | Berkas rusak sebelumnya hanya melempar `IOException` mentah | Dibungkus `PenyimpananException` dan berkas dipindahkan ke cadangan | Sudah diuji di `PersistenceTest` |
-| Test awal hanya 5 kasus | Ditambah kasus gagal, batas, null, berkas rusak, dan kegagalan tulis | Total 25 test lulus |
+| Test awal hanya 5 kasus | Ditambah kasus gagal, batas, null, berkas rusak, dan kegagalan tulis | Total 43 test lulus |
 | Javadoc awal masih memiliki warning | Ditambah dokumentasi kelas, field, constructor, dan method | `-Xdoclint:all` bersih |
+| Demo lama menulis ke `data/riwayat.ser` | `DemoPembayaran` memakai direktori sementara dan membersihkannya di `finally` | Menu 10 aman dijalankan kapan saja |
 | Nama anggota dan tanggal belum tersedia | Disediakan placeholder | Isi sebelum pengumpulan |
